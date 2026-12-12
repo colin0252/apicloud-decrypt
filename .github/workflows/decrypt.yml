@@ -1,0 +1,45 @@
+name: APICloud Decrypt (Brute Force Key)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decrypt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Show files
+        run: |
+          echo "当前目录文件："
+          ls -la
+          echo "IPA 文件："
+          ls -la *.ipa 2>/dev/null || echo "（没有找到 .ipa，请确认已上传到仓库根目录）"
+
+      - name: Run decrypt
+        run: |
+          set -o pipefail
+          IPA="$(ls *.ipa 2>/dev/null | head -n1)"
+          if [ -z "$IPA" ]; then echo "没有 .ipa 文件"; exit 1; fi
+          echo "使用 IPA: $IPA"
+          python decrypt.py "$IPA" 2>&1 | tee decrypt_log.txt
+
+      - name: Upload decrypted
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: decrypted
+          path: |
+            decrypted/
+            decrypt_log.txt
+          if-no-files-found: warn
